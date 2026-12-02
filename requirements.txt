@@ -1,0 +1,10 @@
+alembic
+asyncpg
+psycopg[binary]
+psycopg-pool
+python-dotenv
+SQLAlchemy
+fastapi
+pydantic
+pydantic-settings
+uvicorn[standard]
