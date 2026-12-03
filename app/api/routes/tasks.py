@@ -3,7 +3,7 @@ import psycopg
 from typing import Annotated
 
 from app.db.dependencies import get_db_connection
-from app.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate
+from app.schemas.tasks import TaskCreate, TaskResponse, TaskUpdate, PaginatedTasksResponse
 from app.repositories.tasks import(
     tasks_get,
     task_get,
@@ -18,7 +18,7 @@ router = APIRouter(
     tags=["Tasks"]
 )
 
-@router.get("", response_model=list[TaskResponse], status_code=status.HTTP_200_OK)
+@router.get("", response_model=PaginatedTasksResponse, status_code=status.HTTP_200_OK)
 def get_tasks(
     completed : Annotated[bool |None , Query()] = None,
     priority : Annotated[int | None, Query(ge=1, le=5)] = None, 

@@ -7,7 +7,7 @@ EmailType = Annotated[str, Field(pattern=EMAIL_REGEX, min_length=5, max_length=1
 class UserCreate(BaseModel):
     username : str = Field(min_length=3, max_length=100)
     email : EmailType = Field(max_length=150)
-    age : int = Field(ge=18)
+    age : int = Field(ge=18, lt=100)
     is_active : bool = False
 
 class UserResponse(BaseModel):
