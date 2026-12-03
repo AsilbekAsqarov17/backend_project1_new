@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, HTTPException, status
+from fastapi import APIRouter, Depends, Path, HTTPException, status, Query
 import psycopg
 from typing import Annotated
 
@@ -18,12 +18,24 @@ router = APIRouter(
     tags=["Tasks"]
 )
 
-@router.get("", response_model=list[TaskResponse])
-def get_tasks(connection=Depends(get_db_connection)):
-    return tasks_get(connection=connection)
+@router.get("", response_model=list[TaskResponse], status_code=status.HTTP_200_OK)
+def get_tasks(
+    completed : Annotated[bool |None , Query()] = None,
+    priority : Annotated[int | None, Query(ge=1, le=5)] = None, 
+    user_id : Annotated[int | None, Query(gt=0)] = None,
+    page : Annotated[int, Query(gt=0)] = 1,
+    connection=Depends(get_db_connection)):
+
+    return tasks_get(
+        connection,
+        completed = completed,
+        priority=priority,
+        user_id=user_id,
+        page=page
+        )
     
 
-@router.get("/{task_id}", response_model=TaskResponse)
+@router.get("/{task_id}", response_model=TaskResponse, status_code=status.HTTP_200_OK)
 def get_task(task_id : int = Path(gt=0), connection=Depends(get_db_connection)):
 
     task = task_get(task_id=task_id, conection=connection)
@@ -34,22 +46,17 @@ def get_task(task_id : int = Path(gt=0), connection=Depends(get_db_connection)):
         )
     return task
 
-@router.get("/by_user/{user_id}", response_model=list[TaskResponse])
+@router.get("/by_user/{user_id}", response_model=list[TaskResponse],status_code=status.HTTP_200_OK)
 def get_by_user_id(user_id : int = Path(gt=0), connection= Depends(get_db_connection)):
     task = task_get_by_user_id(user_id=user_id, connection=connection)
     
-    if task is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Task with userID: {user_id} not found"
-        )
     return task
 
-@router.post("", response_model=TaskResponse)
+@router.post("", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 def create_task(task : TaskCreate, connection=Depends(get_db_connection)):
     try:
-        task = task_create(task=task, connection=connection)
-        return task
+        created_task = task_create(task=task, connection=connection)
+        return created_task
     except psycopg.errors.ForeignKeyViolation:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -92,7 +99,7 @@ def update_task(task_id : Annotated[int, Path(gt=0)], task : TaskUpdate, conneci
             )
     return updated
 
-@router.delete("/{task_id}", response_model=TaskResponse)
+@router.delete("/{task_id}", response_model=TaskResponse,status_code=status.HTTP_204_NO_CONTENT)
 def delete_task(task_id : Annotated[int, Path(gt=0)], connection= Depends(get_db_connection)):
     deleted = task_delete(task_id=task_id, conection=connection)
         

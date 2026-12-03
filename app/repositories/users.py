@@ -37,59 +37,47 @@ def user_replace(user_id,user, connection):
                 age = %s,
                 is_active = %s
             WHERE id = %s
-            RETURNING id, username, email, age, is_active;
+            RETURNING id, username, email, age, is_active, created_at;
             """,
-            (user.username, user.email, user.age, user.is_active, user_id),
+            (user.username, user.email, user.age, user.is_active,user.created_at, user_id, ),
         )
         return cursor.fetchone()
 
 def user_update(user_id : int, user, connection):
     
-    columns = []
-    values = []
+    updates = user.model_dumb(exclude_unset=True)
+    updates.pop("id", None)
+    updates.pop("created_at", None)
+    if not updates:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id, username, email, age, is_active, created_at FROM users WHERE id = %s
+                """, (updates.user_id)
+            )
+            return cursor.fetchone()
 
-    if user.username is not None:
-        columns.append("username")
-        values.append(user.username)
+    columns = list(updates.keys())
+    values = list(updates.values())
 
-    if user.email is not None:
-        columns.append("email")
-        values.append(user.email)
-
-    if user.age is not None: 
-        columns.append("age")
-        values.append(user.age)        
-
-    if user.is_active is not None:
-        columns.append("is_active")
-        values.append(user.is_active)  
-    if not columns:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT id, username, email, age, is_active FROM users WHERE id = %s;",
-                    (user_id,),
-                )
-                return cursor.fetchone()
-            
-    set_clauses =[
+    set_clauses = [
         sql.SQL(" {} = %s").format(sql.Identifier(column))
         for column in columns
-        ]
+    ]
+
     query = sql.SQL(
-        """
+        """ 
         UPDATE users
         SET {}
         WHERE id = %s
-        RETURNING id, username, email, age, is_active;
+        RETURNING id, username, email, age, is_active, created_at;
         """
     ).format(sql.SQL(", ").join(set_clauses))
 
     values.append(user_id)
-
     with connection.cursor() as cursor:
         cursor.execute(query, values)
         return cursor.fetchone()
-
 
 def user_delete(user_id, connection):
 

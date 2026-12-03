@@ -34,7 +34,7 @@ def get_users_id(user_id : Annotated[int, Path(gt=0) ], connection=Depends(get_d
 
     return user
 
-@router.post("", response_model=UserResponse)
+@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def create_user(user : UserCreate, connection=Depends(get_db_connection)):
 
     try:
@@ -46,7 +46,7 @@ def create_user(user : UserCreate, connection=Depends(get_db_connection)):
         )
     except psycopg.errors.CheckViolation:
         raise HTTPException(
-            status_code=status.HTTP_400_CONFLICT,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid field value (e.g., age constraint failed)",
         )
 
@@ -81,7 +81,7 @@ def update_user(user_id : Annotated[int, Path(gt=0)], user : UserUpdate, connect
 
     return updated
 
-@router.delete("/{user_id}", response_model=UserResponse)
+@router.delete("/{user_id}", response_model=UserResponse, status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id : int , connection=Depends(get_db_connection)):
     user = user_delete(user_id=user_id, connection=connection)
     

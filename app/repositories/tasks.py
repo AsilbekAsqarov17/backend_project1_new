@@ -1,9 +1,60 @@
 from psycopg import sql
 
-def tasks_get(connection):
+def tasks_get(
+    connection, 
+    completed : bool |None = None,
+    priority : int | None = None,
+    user_id : int | None = None,
+    page : int = 1,
+    ):
+    limit = 10
+    offset = (page - 1) * limit
+
+    conditions = []
+    values = []
+    if completed is not None:
+        conditions.append(sql.SQL("completed = %s"))
+        values.append(completed)
+
+    if priority is not None:
+        conditions.append(sql.SQL("priority = %s"))
+        values.append(priority)
+
+    if user_id is not None:
+        conditions.append(sql.SQL("user_id = %s"))
+        values.append(user_id)
+
+    where_clause = (
+        sql.SQL("WHERE ") + sql.SQL(" AND ").join(conditions)
+        if conditions
+        else sql.SQL("")
+    )
+    count_query = sql.SQL("SELECT COUNT(*) AS total FROM tasks {};").format(where_clause)
+
+    data_query = sql.SQL(
+        """
+        SELECT id, title, description, priority, completed, user_id
+        FROM tasks 
+        {}
+        ORDER BY id ASC
+        LIMIT %s OFFSET %s;
+        """
+    ).format(where_clause)
+   
     with connection.cursor() as cursor:
-        cursor.execute("SELECT * FROM tasks;")
-        return cursor.fetchall()
+        cursor.execute(count_query, values)
+        total = cursor.fetchone()["total"]
+        values.append(limit)
+        values.append(offset)
+        cursor.execute(data_query, values)
+        items = cursor.fetchall()
+
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
 
 def task_get(task_id, conection):
     with conection.cursor() as cursor:
@@ -39,7 +90,7 @@ def task_replace(task_id,task, connection):
                 completed = %s,
                 user_id = %s
             WHERE id = %s
-            RETURNING id, title, description, priority, completed, user_id;
+            RETURNING id, title, description, priority, completed, user_id, created_at;
             """,
             (task.title, task.description, task.priority, task.completed, task.user_id, task_id),
         )
@@ -47,56 +98,41 @@ def task_replace(task_id,task, connection):
 
 def task_update(task_id, task, connection):
 
-    columns = []
-    values = []
+    updates = task.model_dump(exclude_unset=True)
+    updates.pop("id", None)
+    updates.pop("created_at", None)
 
-    if task.title is not None:
-        columns.append("title")
-        values.append(task.title)
-
-    if task.description is not None:
-        columns.append("description")
-        values.append(task.description)
-
-    if task.priority is not None:
-        columns.append("priority")
-        values.append(task.priority)
-
-    if task.completed is not None:
-        columns.append("completed")
-        values.append(task.completed)
-
-    if task_id is not None:
-        columns.append("id")
-        values.append(task_id)
-
-    if not columns:
+    if not updates:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT id, title, description, priority, completed, user_id FROM tasks WHERE id = %s;",
+                "SELECT id, title, description, priority, completed, user_id, created_at FROM tasks WHERE id = %s;",
                 (task_id,),
             )
             return cursor.fetchone()
 
-    set_clauses = []
-    for column in columns:
-        set_clauses.append(
-            sql.SQL(" {} = %s").format(sql.Identifier(column))
-        )
+    columns = list(updates.keys())
+    values = list(updates.values())
+
+    set_clauses = [
+        sql.SQL(" {} = %s").format(sql.Identifier(column))
+        for column in columns
+    ]
 
     query = sql.SQL(
-            """
-                UPDATE tasks
-                SET {}
-                WHERE id = %s
-                RETURNING id,title , description, priority, completed, user_id;
-            """
-        ).format(sql.SQL(", ").join(set_clauses))
-    values.append(task_id)
+        """ 
+        UPDATE tasks
+        SET {}
+        WHERE id = %s
+        RETURNING id, title, description, priority, completed, user_id, created_at;
+        """
+    ).format(sql.SQL(", ").join(set_clauses))
+
+    values.append(task.task_id)
+
     with connection.cursor() as cursor:
         cursor.execute(query, values)
-        return cursor.fetchone()  
-
+        return cursor.fetchone()
+    
 
 def task_delete(task_id, conection):
     with conection.cursor() as cursor:
