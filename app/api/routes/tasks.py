@@ -99,7 +99,7 @@ def update_task(task_id : Annotated[int, Path(gt=0)], task : TaskUpdate, conneci
             )
     return updated
 
-@router.delete("/{task_id}", response_model=TaskResponse,status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{task_id}", response_model=TaskResponse)
 def delete_task(task_id : Annotated[int, Path(gt=0)], connection= Depends(get_db_connection)):
     deleted = task_delete(task_id=task_id, conection=connection)
         

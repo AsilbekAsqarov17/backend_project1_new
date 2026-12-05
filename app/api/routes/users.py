@@ -81,7 +81,7 @@ def update_user(user_id : Annotated[int, Path(gt=0)], user : UserUpdate, connect
 
     return updated
 
-@router.delete("/{user_id}", response_model=UserResponse, status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{user_id}", response_model=UserResponse)
 def delete_user(user_id : int , connection=Depends(get_db_connection)):
     user = user_delete(user_id=user_id, connection=connection)
     

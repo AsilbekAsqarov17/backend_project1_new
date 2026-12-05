@@ -33,7 +33,7 @@ def tasks_get(
 
     data_query = sql.SQL(
         """
-        SELECT id, title, description, priority, completed, user_id
+        SELECT id, title, description, priority, completed, user_id, created_at
         FROM tasks 
         {}
         ORDER BY id ASC
@@ -98,7 +98,7 @@ def task_replace(task_id,task, connection):
 
 def task_update(task_id, task, connection):
 
-    updates = task.model_dump(exclude_unset=True)
+    updates = task.model_dump(exclude_unset=True, exclude_none=True)
     updates.pop("id", None)
     updates.pop("created_at", None)
 
@@ -127,7 +127,7 @@ def task_update(task_id, task, connection):
         """
     ).format(sql.SQL(", ").join(set_clauses))
 
-    values.append(task.task_id)
+    values.append(task_id)
 
     with connection.cursor() as cursor:
         cursor.execute(query, values)

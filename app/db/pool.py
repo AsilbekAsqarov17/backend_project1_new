@@ -21,4 +21,5 @@ pool = ConnectionPool(
     },
     min_size=DB_MIN_POOL_SIZE,
     max_size=DB_MAX_POOL_SIZE,
+    open=False
 )

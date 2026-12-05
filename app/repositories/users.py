@@ -20,7 +20,7 @@ def user_create(user, connection):
             """
             INSERT INTO users (username, email, age, is_active) 
             VALUES(%s, %s, %s, %s)
-            RETURNING id, username, email, age, is_active; 
+            RETURNING id, username, email, age, is_active, created_at; 
             """,
             (user.username, user.email, user.age, user.is_active,)
         )
@@ -39,13 +39,13 @@ def user_replace(user_id,user, connection):
             WHERE id = %s
             RETURNING id, username, email, age, is_active, created_at;
             """,
-            (user.username, user.email, user.age, user.is_active,user.created_at, user_id, ),
+            (user.username, user.email, user.age, user.is_active, user_id, ),
         )
         return cursor.fetchone()
 
 def user_update(user_id : int, user, connection):
     
-    updates = user.model_dumb(exclude_unset=True)
+    updates = user.model_dump(exclude_unset=True)
     updates.pop("id", None)
     updates.pop("created_at", None)
     if not updates:
@@ -53,7 +53,7 @@ def user_update(user_id : int, user, connection):
             cursor.execute(
                 """
                 SELECT id, username, email, age, is_active, created_at FROM users WHERE id = %s
-                """, (updates.user_id)
+                """, (user_id)
             )
             return cursor.fetchone()
 

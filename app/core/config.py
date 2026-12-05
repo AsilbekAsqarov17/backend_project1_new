@@ -20,8 +20,8 @@ DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_NAME = os.getenv("DB_NAME")
 DB_USER = os.getenv("DB_USER")
 
-DB_MIN_POOL_SIZE = int(os.getenv("DB_MIN_POOL_SIZE"), "2")
-DB_MAX_POOL_SIZE = int(os.getenv("DB_MAX_POOL_SIZE"), "10")
+DB_MIN_POOL_SIZE = int(os.getenv("DB_MIN_POOL_SIZE", "2"))
+DB_MAX_POOL_SIZE = int(os.getenv("DB_MAX_POOL_SIZE", "10"))
 
 if DB_MIN_POOL_SIZE < 0:
 
